@@ -1,6 +1,6 @@
 # BDJVR
 
-**BDJVR** is a lightweight, QuickTime VR-style 360° panorama viewer written in Java 1.3 for **Blu-ray Disc Java (BD-J)**. It decodes full `1920×1080` panoramic JPEGs into packed 16-bit RGB565 memory and pans smoothly in software using a fixed-point cylindrical column lookup table—no 3D GPU or external dependencies required.
+**BDJVR** is a lightweight, QuickTime VR-style 360° panorama viewer written in Java 1.3 for **Blu-ray Disc Java (BD-J)**. It decodes full `1920×1080` panoramic JPEGs into packed 16-bit RGB565 memory and pans smoothly in software using a fixed-point cylindrical column lookup table, no 3D GPU or external dependencies required.
 
 ## Features
 
