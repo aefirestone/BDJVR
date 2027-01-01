@@ -20,7 +20,7 @@ QuickTime VR-style panorama viewer in Java 1.3 for Blu-ray Disc Java. Decodes `1
 ## Repository Folders
 
 - `src/`: Active build with the hoisted scanline toggle and `~25 fps` turn loop.
-- `JAR_old/`: Previous JAR (and source code) kept alongside `src/` so visitors can diff changes directly.
+- `JAR_old/`: Previous build kept alongside `src/` so visitors can compare changes directly.
 - `BDJVR_BDMV/`: Packaged Blu-ray disc layout ready for testing.
 - `src/Data/1.jpg` to `7.jpg`: Baseline RGB panorama images (also checked inside JAR paths and `BDMV/AUXDATA/`).
 
