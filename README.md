@@ -1,72 +1,35 @@
 # BDJVR
 
-**BDJVR** is a lightweight, QuickTime VR-style 360° panorama viewer written in Java 1.3 for **Blu-ray Disc Java (BD-J)**. It decodes full `1920×1080` panoramic JPEGs into packed 16-bit RGB565 memory and pans smoothly in software using a fixed-point cylindrical column lookup table, no 3D GPU or external dependencies required.
+QuickTime VR-style panorama viewer in Java 1.3 for Blu-ray Disc Java. Decodes `1920×1080` JPEGs into 16-bit RGB565 memory and pans in software without a GPU.
 
-## Features
+## Highlights
 
-- **Software 360° panning:** Precomputes `640` column angles and vertical foreshortening scales once at startup (`initXlet`), runs one `Math.atan` per column, and steps vertically with 16.16 fixed-point integer math (`yFP += stepFP`) into a `640×360` render buffer stretched to `1920×1080`.
-- **Low heap usage for standalone players:** Streams decoded JPEG scanlines through a custom `ImageConsumer` (`Strip565Consumer`) straight into a single reused `short[]` RGB565 array (`~3.96 MiB` at `1920×1080`), avoiding `java.lang.OutOfMemoryError: [I` on players with tight Java heaps. Falls back to `PixelGrabber` if an `ImageProducer` completes with zero rows.
-- **HAVi / DVB remote handling:** Reads input through `org.dvb.event.EventManager`, `UserEventRepository`, and `HRcEvent` without relying on `java.awt.event.*` listeners.
+- Precomputes `640` column angles and vertical scale values once during startup, then renders a `640×360` view stretched to `1920×1080` with fixed-point row stepping.
+- Reuses one `short[]` buffer (`~3.96 MiB`) filled scanline by scanline so tight standalone player heaps avoid out-of-memory errors, with a `PixelGrabber` fallback when needed.
+- Applies a 25% darkening mask to odd rows when toggled on. Reading the toggle flag into a local `boolean doScan` once per frame avoids `230,400` repeated `volatile` reads and keeps real hardware near `~25 fps` whether enabled or disabled.
+- Handles Blu-ray remote presses through HAVi and DVB event classes rather than AWT listeners.
 
-## Controls
+## Remote Buttons
 
-| Button | HAVi Constant | Action |
-| :--- | :--- | :--- |
-| **Left / Right** | `VK_LEFT` / `VK_RIGHT` | Smoothly turns `90°` left or right (`4` stops per full `360°` spin) |
-| **Up** | `VK_UP` | Advances to the next panorama (`1.jpg` → `7.jpg`) |
-| **Down** | `VK_DOWN` | Steps back to the previous panorama (`7.jpg` → `1.jpg`) |
-| **Enter / OK** | `VK_ENTER` | Loops back to `1.jpg` when viewing the last image (`7.jpg`) |
+- **Left / Right (`VK_LEFT`, `VK_RIGHT`)**: Smooth `90°` turn (`4` stops around `360°`).
+- **Up (`VK_UP`)**: Next numbered room (`1.jpg` up to `7.jpg`).
+- **Down (`VK_DOWN`)**: Previous numbered room.
+- **Enter (`VK_ENTER`)**: Wraps back to `1.jpg` when viewing the last image.
+- **Green (`VK_COLORED_KEY_1`)**: Turns odd-row 25% scanlines on or off live.
 
-## Project Layout
+## Repository Folders
 
-```text
-BDJVR/
-└── src/
-    ├── Data/
-    │   ├── 1.jpg
-    │   ├── 2.jpg
-    │   ├── 3.jpg
-    │   ├── 4.jpg
-    │   ├── 5.jpg
-    │   ├── 6.jpg
-    │   └── 7.jpg
-    └── org/
-        └── homebrew/
-            └── MyXlet.java
-```
+- `src/`: Active build with the hoisted scanline toggle and `~25 fps` turn loop.
+- `JAR_old/`: Previous JAR (and source code) kept alongside `src/` so visitors can diff changes directly.
+- `BDJVR_BDMV/`: Packaged Blu-ray disc layout ready for testing.
+- `src/Data/1.jpg` to `7.jpg`: Baseline RGB panorama images (also checked inside JAR paths and `BDMV/AUXDATA/`).
 
-### Asset Lookup Paths
+## Tuning Constants
 
-When loading image `index` (`1` through `7`), `openJpegStream()` checks the packaged JAR first and then falls back to disc paths:
+Edit the top of `MyXlet.java` (`1920×1080` output, `640×360` internal view, `110.0` horizontal FOV, `7` images, `4` turn stops, `10` animation steps) to match your own set of baseline RGB panoramas.
 
-1. `/Data/<index>.jpg`, `Data/<index>.jpg`, and `/org/homebrew/Data/<index>.jpg` inside the JAR
-2. `Data/<index>.jpg` and `BDMV/AUXDATA/<index>.jpg` on disc (including relative to `bluray.vfs.root`)
+## Hardware Tested
 
-> **Tip:** Save source JPEGs as **baseline RGB** rather than progressive or CMYK so Java 1.3's built-in image decoder reads every file cleanly.
-
-## Configuration
-
-Key settings live at the top of `src/org/homebrew/MyXlet.java`:
-
-```java
-private static final int SCREEN_W = 1920;
-private static final int SCREEN_H = 1080;
-
-private static final int VIEW_W = 640;
-private static final int VIEW_H = 360;
-
-private static final double HFOV_DEGREES = 110.0;
-private static final int TOTAL_IMAGES = 7;
-private static final int TURN_STEPS = 4;
-private static final int ANIM_FRAMES = 10;
-```
-
-- Adjust `TOTAL_IMAGES` to match the number of numbered JPEGs (`1.jpg` .. `N.jpg`) in `Data/`.
-- Adjust `HFOV_DEGREES` to widen or tighten the horizontal field of view.
-- Adjust `TURN_STEPS` and `ANIM_FRAMES` to change the angle per press and turn duration.
-
-## Tested Targets
-
-- **Sony BDP-S6700** (standalone Blu-ray player)
-- **PlayStation 4**
-- **CyberLink PowerDVD**
+- Sony BDP-S6700 (`~25 fps` with scanlines on or off)
+- PlayStation 4
+- CyberLink PowerDVD
